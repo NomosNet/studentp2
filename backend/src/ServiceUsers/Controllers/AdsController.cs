@@ -48,9 +48,9 @@ public sealed class AdsController : ControllerBase
 
     [AllowAnonymous]
     [HttpPost("{adId:int}/click")]
-    public async Task<IActionResult> Click(int adId, CancellationToken cancellationToken)
+    public async Task<ActionResult<ClickCountResponse>> Click(int adId, CancellationToken cancellationToken)
     {
-        var url = await _ads.ClickAdAsync(adId, cancellationToken);
-        return Redirect(url);
+        var clicks = await _ads.ClickAdAsync(adId, cancellationToken);
+        return Ok(new ClickCountResponse { ClicksCount = clicks });
     }
 }

@@ -6,6 +6,7 @@ import { downloadCsv } from '../../utils/csv'
 const summary = ref(null)
 const rows = ref([])
 const error = ref('')
+const loading = ref(true)
 
 const cards = computed(() => [
   { label: 'Всего кликов', value: Number(summary.value?.total_clicks || 0).toLocaleString('ru-RU'), tone: 'purple' },
@@ -27,6 +28,8 @@ onMounted(async () => {
     rows.value = Array.isArray(companies) ? companies : []
   } catch (err) {
     error.value = err instanceof Error ? err.message : 'Не удалось загрузить статистику'
+  } finally {
+    loading.value = false
   }
 })
 </script>
@@ -35,17 +38,24 @@ onMounted(async () => {
   <div class="admin-page admin-container">
     <header class="admin-page-head admin-page-head--row">
       <div class="admin-page-title">
-        <span class="admin-page-icon admin-page-icon--green" aria-hidden="true" />
+        <span class="admin-page-icon admin-page-icon--green" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M4 19.5h16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+            <path d="M7 16.5V12M12 16.5V7.5M17 16.5V10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+          </svg>
+        </span>
         <div>
           <h1>Статистика</h1>
           <p>Клики и число скидок по компаниям</p>
         </div>
       </div>
-      <button type="button" class="admin-btn admin-btn--primary" @click="downloadReport">Скачать отчёт</button>
+      <button type="button" class="admin-btn admin-btn--primary" :disabled="loading" @click="downloadReport">Скачать отчёт</button>
     </header>
 
-    <p v-if="error" class="admin-empty">{{ error }}</p>
+    <p v-if="loading" class="admin-empty">Загрузка...</p>
+    <p v-else-if="error" class="admin-empty">{{ error }}</p>
 
+    <template v-else>
     <section class="admin-summary-row">
       <article v-for="s in cards" :key="s.label" class="admin-summary-card" :class="`tone-${s.tone}`">
         <div>
@@ -78,5 +88,6 @@ onMounted(async () => {
         </table>
       </div>
     </section>
+    </template>
   </div>
 </template>
