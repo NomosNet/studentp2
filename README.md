@@ -154,4 +154,5 @@ docker logs studentpass-notify
 Вход в уже существующий аккаунт SMTP не требует. Демо без почты:
 
 - админ: `admin` / `admin`
+- партнёр: `partner` / `partner`
 - менеджер: `manager` / `manager`

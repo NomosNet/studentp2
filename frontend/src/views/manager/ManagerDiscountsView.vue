@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
+import DiscountQr from '../../components/DiscountQr.vue'
 import { useManagerDiscounts } from '../../composables/useManagerDiscounts'
 
 const { items: managerDiscounts, deleteDiscount, load, isManager, selectedPartnerId } = useManagerDiscounts()
@@ -33,7 +34,7 @@ async function handleDelete(id) {
       <p v-if="isManager && !selectedPartnerId" class="admin-empty">Нет закреплённых компаний. Попросите администратора назначить компанию.</p>
       <article v-for="card in managerDiscounts" :key="card.id" class="mgr-discount-card">
         <div class="mgr-discount-card__top">
-          <span class="mgr-discount-emoji" aria-hidden="true">{{ card.emoji }}</span>
+          <DiscountQr :url="card.linkUrl" :size="96" />
           <div class="mgr-discount-tools">
             <RouterLink
               :to="{ name: 'manager-discount-edit', params: { id: card.id } }"
@@ -58,6 +59,13 @@ async function handleDelete(id) {
           <span class="mgr-tag mgr-tag--percent">{{ card.percent }}</span>
           <span class="mgr-tag mgr-tag--cat">{{ card.category }}</span>
         </div>
+        <a
+          v-if="card.linkUrl"
+          class="mgr-discount-link"
+          :href="card.linkUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+        >{{ card.linkUrl }}</a>
         <div class="mgr-discount-stats">
           <span>👁 Просмотры: {{ card.views }}</span>
           <span>📈 Клики: {{ card.clicks }}</span>

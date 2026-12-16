@@ -18,6 +18,7 @@ function mapAdToCatalogItem(item, idx) {
     discount: `-${discount}%`,
     isFree,
     accent: ACCENTS[idx % ACCENTS.length],
+    url: String(item.url || '').trim(),
     partnerName: item.partner_name,
     clicksCount: item.clicks_count,
     raw: item,

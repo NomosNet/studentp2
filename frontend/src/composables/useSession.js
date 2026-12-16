@@ -37,10 +37,15 @@ async function readStorage() {
   }
 }
 
+const DEMO_LOGINS = {
+  admin: 'admin@studentpass.local',
+  partner: 'partner@studentpass.local',
+  manager: 'manager@studentpass.local',
+}
+
 function mapLoginValue(value) {
   const v = String(value || '').trim().toLowerCase()
-  if (v === 'admin') return 'admin@studentpass.local'
-  return String(value || '').trim()
+  return DEMO_LOGINS[v] || String(value || '').trim()
 }
 
 export function useSession() {
