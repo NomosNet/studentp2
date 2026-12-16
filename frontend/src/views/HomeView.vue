@@ -1,10 +1,15 @@
 <script setup>
+import { onMounted, ref } from 'vue'
 import SitePublicHeader from '../components/SitePublicHeader.vue'
 import { useAuthModal } from '../composables/useAuthModal'
+import { getCatalogItems } from '../services/catalogService'
 import homeHeroImg from '../assets/home-hero.jpg'
 import homeWhyImg from '../assets/home-why.jpg'
 
 const { openRegister } = useAuthModal()
+const popular = ref([])
+const popularLoaded = ref(false)
+const popularError = ref('')
 
 const problemCards = [
   {
@@ -21,21 +26,22 @@ const problemCards = [
   },
 ]
 
-const popular = [
-  { title: 'Adobe Creative Cloud', tag: 'Хит', price: '8 000 ₽/год', old: '20 000 ₽/год' },
-  { title: 'Figma Education', tag: 'Бесплатно', price: 'Бесплатно', old: '18 000 ₽/год' },
-  { title: 'JetBrains All Products', tag: 'Бесплатно', price: 'Бесплатно', old: '30 000 ₽/год' },
-  { title: 'ChatGPT Plus', tag: 'Хит', price: '1 000 ₽/мес', old: '2 000 ₽/мес' },
-  { title: 'Microsoft 365 Education', tag: 'Бесплатно', price: 'Бесплатно', old: '5 000 ₽/год' },
-  { title: 'Cursor Pro', tag: 'Бесплатно', price: 'Бесплатно', old: '20 $/мес' },
-]
-
 const benefits = [
   { title: 'Единый каталог', text: 'Все студенческие скидки в одном месте. Фильтрация по категориям и типу ПО.' },
   { title: 'Только легальные скидки', text: 'Мы работаем только с официальными партнерскими программами.' },
   { title: 'Быстрая верификация', text: 'Помогаем пройти верификацию для зарубежных сервисов с учетом российских реалий.' },
   { title: 'Безопасно и надежно', text: 'Только проверенные источники и официальные каналы получения лицензий.' },
 ]
+
+onMounted(async () => {
+  try {
+    popular.value = await getCatalogItems({ limit: 6 })
+  } catch {
+    popularError.value = 'Скидки пока не загрузились.'
+  } finally {
+    popularLoaded.value = true
+  }
+})
 </script>
 
 <template>
@@ -47,8 +53,8 @@ const benefits = [
         <div>
           <span class="sp-badge">Новый сезон скидок 2025-2026</span>
           <h1>
-            StudentPass — единая платформа, где студенты IT и дизайна находят легальные скидки до
-            100% на Adobe, Figma, JetBrains, ChatGPT и десятки других сервисов.
+            StudentPass — единая платформа, где студенты находят легальные скидки до
+            100% на Яндекс, VK, МТС, Литрес и десятки других российских сервисов.
           </h1>
           <div class="sp-actions">
             <button type="button" class="sp-btn" @click="openRegister">Регистрация</button>
@@ -90,21 +96,24 @@ const benefits = [
           <p class="sp-section-tag">Каталог</p>
           <h2>Популярные скидки</h2>
         </div>
-        <a href="#">Смотреть все</a>
+        <RouterLink :to="{ name: 'catalog' }">Смотреть все</RouterLink>
       </div>
-      <div class="sp-catalog-grid">
-        <article v-for="item in popular" :key="item.title" class="sp-product-card">
+      <p v-if="!popularLoaded" class="sp-muted">Загрузка скидок...</p>
+      <p v-else-if="popularError" class="sp-muted">{{ popularError }}</p>
+      <p v-else-if="!popular.length" class="sp-muted">В каталоге пока нет скидок.</p>
+      <div v-else class="sp-catalog-grid">
+        <article v-for="item in popular" :key="item.id" class="sp-product-card">
           <div class="sp-product-top">
             <h3>{{ item.title }}</h3>
             <span>{{ item.tag }}</span>
           </div>
-          <p class="sp-product-desc">Короткое описание предложения и преимуществ для студента.</p>
+          <p class="sp-product-desc">{{ item.description }}</p>
           <div class="sp-product-bottom">
             <div>
-              <small>{{ item.old }}</small>
-              <strong>{{ item.price }}</strong>
+              <small>{{ item.category }}</small>
+              <strong>{{ item.discount }}</strong>
             </div>
-            <a href="#">Получить</a>
+            <RouterLink :to="{ name: 'product', params: { id: item.id } }">Получить</RouterLink>
           </div>
         </article>
       </div>
