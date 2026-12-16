@@ -5,9 +5,11 @@ import { getAdminSummary } from '../../services/adminService'
 
 const summary = ref(null)
 const error = ref('')
+const loading = ref(true)
 
 const quickNav = [
   { title: 'Заявки компаний', desc: 'Новые заявки', to: '/admin/applications', tone: 'purple' },
+  { title: 'Пользователи', desc: 'Все аккаунты', to: '/admin/users', tone: 'blue' },
   { title: 'Менеджеры', desc: 'Команда', to: '/admin/managers', tone: 'blue' },
   { title: 'Статистика', desc: 'Аналитика', to: '/admin/statistics', tone: 'green' },
   { title: 'Каталог', desc: 'Скидки на сайте', to: '/catalog', tone: 'purple' },
@@ -46,6 +48,8 @@ onMounted(async () => {
     summary.value = await getAdminSummary()
   } catch (err) {
     error.value = err instanceof Error ? err.message : 'Не удалось загрузить панель'
+  } finally {
+    loading.value = false
   }
 })
 </script>
@@ -54,7 +58,14 @@ onMounted(async () => {
   <div class="admin-page admin-container">
     <header class="admin-page-head">
       <div class="admin-page-title">
-        <span class="admin-page-icon admin-page-icon--orange" aria-hidden="true" />
+        <span class="admin-page-icon admin-page-icon--orange" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <rect x="4" y="4" width="7" height="7" rx="1.6" stroke="currentColor" stroke-width="1.8" />
+            <rect x="13" y="4" width="7" height="7" rx="1.6" stroke="currentColor" stroke-width="1.8" />
+            <rect x="4" y="13" width="7" height="7" rx="1.6" stroke="currentColor" stroke-width="1.8" />
+            <rect x="13" y="13" width="7" height="7" rx="1.6" stroke="currentColor" stroke-width="1.8" />
+          </svg>
+        </span>
         <div>
           <h1>Панель администратора</h1>
           <p>Управление платформой StudentPass</p>
@@ -62,8 +73,10 @@ onMounted(async () => {
       </div>
     </header>
 
-    <p v-if="error" class="admin-empty">{{ error }}</p>
+    <p v-if="loading" class="admin-empty">Загрузка...</p>
+    <p v-else-if="error" class="admin-empty">{{ error }}</p>
 
+    <template v-else>
     <section class="admin-stat-grid">
       <article v-for="s in stats" :key="s.label" class="admin-stat-card" :class="`tone-${s.tone}`">
         <div>
@@ -95,7 +108,12 @@ onMounted(async () => {
         </div>
         <p v-if="!summary?.pending_requests?.length" class="admin-empty">Нет заявок на рассмотрении</p>
         <div v-else class="admin-pending-list">
-          <article v-for="p in summary.pending_requests" :key="p.id" class="admin-pending-card">
+          <RouterLink
+            v-for="p in summary.pending_requests"
+            :key="p.id"
+            :to="{ name: 'admin-applications' }"
+            class="admin-pending-card"
+          >
             <div class="admin-pending-head">
               <strong>{{ p.company_name }}</strong>
               <span class="admin-badge admin-badge--pending">На рассмотрении</span>
@@ -103,7 +121,7 @@ onMounted(async () => {
             <p class="admin-pending-contact">{{ p.contact_person }}</p>
             <p class="admin-pending-offer">{{ p.description || 'Описание не указано' }}</p>
             <time>{{ formatDate(p.created_at) }}</time>
-          </article>
+          </RouterLink>
         </div>
       </section>
     </div>
@@ -142,5 +160,6 @@ onMounted(async () => {
         <span>{{ q.desc }}</span>
       </RouterLink>
     </section>
+    </template>
   </div>
 </template>

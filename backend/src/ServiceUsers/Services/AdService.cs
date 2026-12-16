@@ -112,7 +112,7 @@ public sealed class AdService
         };
     }
 
-    public async Task<string> ClickAdAsync(int adId, CancellationToken cancellationToken)
+    public async Task<int> ClickAdAsync(int adId, CancellationToken cancellationToken)
     {
         var ad = await _db.Ads.FirstOrDefaultAsync(x => x.Id == adId, cancellationToken);
         if (ad is null)
@@ -122,7 +122,7 @@ public sealed class AdService
 
         ad.ClicksCount += 1;
         await _db.SaveChangesAsync(cancellationToken);
-        return ad.Url;
+        return ad.ClicksCount;
     }
 
     public async Task<FavoriteListResponse> GetFavoritesAsync(string userEmail, int page, int limit, CancellationToken cancellationToken)
