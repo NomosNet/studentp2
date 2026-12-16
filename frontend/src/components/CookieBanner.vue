@@ -18,14 +18,12 @@ function choose(value) {
 <template>
   <div v-if="visible" class="cookie-banner" role="dialog" aria-label="Уведомление о cookies">
     <p>
-      StudentPass использует необходимую cookie <code>access_token</code> для входа в аккаунт.
-      Подробности — в <RouterLink :to="{ name: 'cookies' }">политике cookies</RouterLink>.
+      StudentPass использует только служебную cookie <code>access_token</code>, чтобы сохранить вход.
+      Рекламных cookie нет. Подробности — в
+      <RouterLink :to="{ name: 'cookies' }">политике cookies</RouterLink>.
     </p>
     <div class="cookie-banner__actions">
-      <button type="button" class="sp-btn sp-btn--small" @click="choose('accepted')">Принять</button>
-      <button type="button" class="sp-btn sp-btn--small sp-btn--ghost" @click="choose('necessary')">
-        Только необходимые
-      </button>
+      <button type="button" class="sp-btn sp-btn--small" @click="choose('accepted')">Понятно</button>
     </div>
   </div>
 </template>

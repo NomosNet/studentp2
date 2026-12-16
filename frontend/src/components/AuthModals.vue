@@ -11,7 +11,6 @@ const authError = ref('')
 
 const regName = ref('')
 const regEmail = ref('')
-const regUni = ref('')
 const regPass = ref('')
 const regConsent = ref(false)
 // Временно отключена отправка кода на почту.
@@ -102,7 +101,6 @@ onUnmounted(() => {
     >
       <div
         class="auth-modal"
-        :class="{ 'auth-modal--login': openMode === 'login' }"
         role="dialog"
         aria-modal="true"
         :aria-labelledby="openMode === 'login' ? 'auth-login-title' : 'auth-register-title'"
@@ -126,25 +124,14 @@ onUnmounted(() => {
             </div>
 
             <div class="auth-field">
-              <label class="auth-label" for="reg-email">Студенческая почта <span class="auth-label-hint">(.edu, @student, @ac)</span></label>
+              <label class="auth-label" for="reg-email">Почта</label>
               <div class="auth-input-row">
                 <span class="auth-input-icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none"><path d="M4 6h16v12H4V6zm0 0l8 6 8-6" stroke="currentColor" stroke-width="2"/></svg>
                 </span>
-                <input id="reg-email" v-model="regEmail" type="email" class="auth-input" placeholder="student@university.edu" autocomplete="email" />
+                <input id="reg-email" v-model="regEmail" type="email" class="auth-input" placeholder="name@mail.ru" autocomplete="email" required />
               </div>
-              <p class="auth-hint">Используйте почту, выданную вашим учебным заведением</p>
-              <!--
-              <button
-                type="button"
-                class="auth-submit auth-submit--secondary"
-                :disabled="sendingCode"
-                @click="onSendCode"
-              >
-                {{ sendingCode ? 'Отправка…' : 'Получить код на почту' }}
-              </button>
-              <p v-if="codeSent" class="auth-hint auth-hint--ok">Код отправлен. Проверьте почту и введите его ниже.</p>
-              -->
+              <p class="auth-hint">На эту почту вы будете входить. Код подтверждения не отправляется.</p>
             </div>
 
             <!--
@@ -167,16 +154,6 @@ onUnmounted(() => {
               </div>
             </div>
             -->
-
-            <div class="auth-field">
-              <label class="auth-label" for="reg-uni">Университет</label>
-              <div class="auth-input-row">
-                <span class="auth-input-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none"><path d="M12 3L3 8v2h18V8L12 3zm-7 6l7 4 7-4" stroke="currentColor" stroke-width="2"/><path d="M5 14v6M19 14v6" stroke="currentColor" stroke-width="2"/></svg>
-                </span>
-                <input id="reg-uni" v-model="regUni" type="text" class="auth-input" placeholder="МИРЭА, МГУ, СПбГУ, НИУ ВШЭ..." autocomplete="organization" />
-              </div>
-            </div>
 
             <div class="auth-field">
               <label class="auth-label" for="reg-pass">Пароль</label>
