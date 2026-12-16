@@ -42,35 +42,24 @@ public sealed class AuthService
             throw new HttpDetailException(400, "Пользователь с таким email уже существует");
         }
 
-        var code = Random.Shared.Next(100000, 999999).ToString();
-        _db.EmailVerifications.Add(new EmailVerification
-        {
-            UserEmail = email,
-            Code = code,
-            ExpiresAt = DateTime.UtcNow.AddMinutes(15),
-            CreatedAt = DateTime.UtcNow
-        });
-        await _db.SaveChangesAsync(cancellationToken);
-
-        _emailQueue.Publish(new EmailMessage
-        {
-            Email = email,
-            Subject = "Добро пожаловать в StudentPass!",
-            Message = $"{code} - Ваш код для регистрации на платформе студенческих скидок StudentPass"
-        });
+        await IssueCodeAsync(
+            email,
+            string.Empty,
+            "Добро пожаловать в StudentPass!",
+            code => $"{code} - Ваш код для регистрации на платформе студенческих скидок StudentPass",
+            cancellationToken);
     }
 
     public async Task<string> RegisterAsync(UserRegister data, CancellationToken cancellationToken)
     {
-        // Временно отключена проверка кода с почты. Чтобы вернуть, раскомментируйте блок ниже.
-        // var verification = await _db.EmailVerifications.FirstOrDefaultAsync(
-        //     x => x.UserEmail == data.Email && x.Code == data.Code.ToString() && x.ExpiresAt > DateTime.UtcNow,
-        //     cancellationToken);
-        //
-        // if (verification is null)
-        // {
-        //     return "Код не подходит! Попробуйте еще раз";
-        // }
+        var verification = await _db.EmailVerifications.FirstOrDefaultAsync(
+            x => x.UserEmail == data.Email && x.Code == data.Code.ToString() && x.ExpiresAt > DateTime.UtcNow,
+            cancellationToken);
+
+        if (verification is null)
+        {
+            return "Код не подходит! Попробуйте еще раз";
+        }
 
         var existing = await _db.Users.FirstOrDefaultAsync(x => x.Email == data.Email, cancellationToken);
         if (existing is not null)
@@ -150,7 +139,7 @@ public sealed class AuthService
         await _db.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task<(User User, string Token)> LoginAsync(UserLogin data, CancellationToken cancellationToken)
+    public async Task<LoginOutcome> LoginAsync(UserLogin data, CancellationToken cancellationToken)
     {
         var user = await _db.Users.FirstOrDefaultAsync(x => x.Email == data.Email, cancellationToken);
         if (user is null || !_passwordHasher.Verify(data.Password, user.PasswordHash))
@@ -163,8 +152,66 @@ public sealed class AuthService
             throw new HttpDetailException(401, "Этот аккаунт является удаленным");
         }
 
-        return (user, _jwt.CreateAccessToken(user));
+        if (IsDemoAccount(user.Email))
+        {
+            return new LoginOutcome(_jwt.CreateAccessToken(user), false, null);
+        }
+
+        if (data.Code is null)
+        {
+            await IssueCodeAsync(
+                user.Email,
+                user.FullName,
+                "Код для входа в StudentPass",
+                code => $"{code} - Ваш код для входа на платформу студенческих скидок StudentPass",
+                cancellationToken);
+            return new LoginOutcome(null, true, "Код отправлен на почту");
+        }
+
+        var verification = await _db.EmailVerifications.FirstOrDefaultAsync(
+            x => x.UserEmail == user.Email && x.Code == data.Code.Value.ToString() && x.ExpiresAt > DateTime.UtcNow,
+            cancellationToken);
+        if (verification is null)
+        {
+            throw new HttpDetailException(400, "Код не подходит! Попробуйте еще раз");
+        }
+
+        _db.EmailVerifications.RemoveRange(_db.EmailVerifications.Where(x => x.UserEmail == user.Email));
+        await _db.SaveChangesAsync(cancellationToken);
+        return new LoginOutcome(_jwt.CreateAccessToken(user), false, null);
     }
+
+    private async Task IssueCodeAsync(
+        string email,
+        string fullName,
+        string subject,
+        Func<string, string> messageForCode,
+        CancellationToken cancellationToken)
+    {
+        var code = Random.Shared.Next(100000, 999999).ToString();
+        _db.EmailVerifications.RemoveRange(_db.EmailVerifications.Where(x => x.UserEmail == email));
+        _db.EmailVerifications.Add(new EmailVerification
+        {
+            UserEmail = email,
+            Code = code,
+            ExpiresAt = DateTime.UtcNow.AddMinutes(15),
+            CreatedAt = DateTime.UtcNow
+        });
+        await _db.SaveChangesAsync(cancellationToken);
+
+        _emailQueue.Publish(new EmailMessage
+        {
+            Email = email,
+            FullName = fullName,
+            Subject = subject,
+            Message = messageForCode(code)
+        });
+    }
+
+    private static bool IsDemoAccount(string email) =>
+        string.Equals(email, DemoAccountSeeder.AdminEmail, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(email, DemoAccountSeeder.PartnerEmail, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(email, DemoAccountSeeder.ManagerEmail, StringComparison.OrdinalIgnoreCase);
 
     public async Task<User> GetByEmailAsync(string email, CancellationToken cancellationToken)
     {
@@ -211,3 +258,5 @@ public sealed class AuthService
         return "Аккаунт восстановлен!";
     }
 }
+
+public readonly record struct LoginOutcome(string? Token, bool RequiresCode, string? Message);
