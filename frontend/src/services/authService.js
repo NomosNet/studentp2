@@ -1,9 +1,14 @@
 import { apiRequest } from './apiClient'
 
 export async function loginUser(payload) {
+  const { email, password, code } = payload
+  const body = { email, password }
+  if (code !== undefined && code !== null && code !== '') {
+    body.code = typeof code === 'number' ? code : Number.parseInt(String(code).replace(/\D/g, ''), 10)
+  }
   return apiRequest('/api/v1/auth/login', {
     method: 'POST',
-    body: JSON.stringify(payload),
+    body: JSON.stringify(body),
   })
 }
 
@@ -17,10 +22,11 @@ export async function sendRegistrationCode({ email }) {
 
 export async function registerUser(payload) {
   const { email, password, full_name, code } = payload
-  const body = { email, password, full_name }
-  // Код с почты временно не обязателен. Если его передали, уходит как раньше.
-  if (code !== undefined && code !== null && code !== '') {
-    body.code = typeof code === 'number' ? code : Number.parseInt(String(code).replace(/\D/g, ''), 10)
+  const body = {
+    email,
+    password,
+    full_name,
+    code: typeof code === 'number' ? code : Number.parseInt(String(code).replace(/\D/g, ''), 10),
   }
   const data = await apiRequest('/api/v1/auth/register', {
     method: 'POST',

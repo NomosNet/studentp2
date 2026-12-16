@@ -52,11 +52,21 @@ public sealed class AuthController : ControllerBase
 
     [AllowAnonymous]
     [HttpPost("login")]
-    public async Task<ActionResult<TokenResponse>> Login([FromBody] UserLogin data, CancellationToken cancellationToken)
+    public async Task<ActionResult<LoginResponse>> Login([FromBody] UserLogin data, CancellationToken cancellationToken)
     {
-        var (user, token) = await _auth.LoginAsync(data, cancellationToken);
+        var outcome = await _auth.LoginAsync(data, cancellationToken);
+        if (outcome.RequiresCode || string.IsNullOrEmpty(outcome.Token))
+        {
+            return Ok(new LoginResponse
+            {
+                RequiresCode = true,
+                Message = outcome.Message ?? "Код отправлен на почту"
+            });
+        }
+
+        var token = outcome.Token;
         AppendAccessCookie(token);
-        return Ok(new TokenResponse { AccessToken = token });
+        return Ok(new LoginResponse { AccessToken = token });
     }
 
     [AllowAnonymous]

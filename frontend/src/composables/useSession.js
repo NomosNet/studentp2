@@ -63,8 +63,20 @@ export function useSession() {
   const isManager = computed(() => user.value?.role === 'manager')
   const isCompanyCabinet = computed(() => isPartner.value || isManager.value)
 
-  async function login({ email, password = '' }) {
-    await loginUser({ email: mapLoginValue(email), password })
+  async function login({ email, password = '', code }) {
+    const payload = { email: mapLoginValue(email), password }
+    if (code !== undefined && code !== null && String(code).trim() !== '') {
+      const raw = String(code).replace(/\D/g, '')
+      const codeNum = Number.parseInt(raw, 10)
+      if (!Number.isFinite(codeNum) || raw.length !== 6) {
+        throw new Error('Введите 6-значный код из письма')
+      }
+      payload.code = codeNum
+    }
+    const data = await loginUser(payload)
+    if (data?.requires_code) {
+      return { requiresCode: true, message: data.message || 'Код отправлен на почту' }
+    }
     const apiUser = await getCurrentUser()
     user.value = toUiUser(apiUser)
     return user.value
@@ -92,18 +104,16 @@ export function useSession() {
       })
       return
     }
-    // Временно отключена проверка кода с почты. Чтобы вернуть, раскомментируйте блок ниже
-    // и снова передавайте code из формы регистрации.
-    // const raw = String(code ?? '').replace(/\D/g, '')
-    // const codeNum = Number.parseInt(raw, 10)
-    // if (!Number.isFinite(codeNum) || raw.length !== 6) {
-    //   throw new Error('Введите 6-значный код из письма')
-    // }
-    void code
+    const raw = String(code ?? '').replace(/\D/g, '')
+    const codeNum = Number.parseInt(raw, 10)
+    if (!Number.isFinite(codeNum) || raw.length !== 6) {
+      throw new Error('Введите 6-значный код из письма')
+    }
     await registerUser({
       email: String(email || '').trim(),
       password,
       full_name: String(name || '').trim(),
+      code: codeNum,
     })
   }
 
