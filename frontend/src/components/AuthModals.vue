@@ -219,7 +219,7 @@ onUnmounted(() => {
                 <input id="login-email" v-model="loginEmail" type="text" class="auth-input" placeholder="admin или email" autocomplete="username" />
               </div>
               <p class="auth-hint">
-                Демо-вход: <strong>admin / admin</strong> открывает админ-панель. Менеджер и партнёр входят по своему email.
+                Демо-вход: <strong>admin / admin</strong>, <strong>partner / partner</strong>, <strong>manager / manager</strong>.
               </p>
             </div>
 

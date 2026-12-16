@@ -25,7 +25,6 @@ function normalizeDiscount(payload) {
 
   return {
     id: String(payload.id),
-    emoji: '🏷',
     title: String(payload.title || '').trim(),
     description: String(payload.description || '').trim(),
     percent: `-${safePercent}%`,
@@ -41,21 +40,22 @@ function normalizeDiscount(payload) {
   }
 }
 
-function mapPayloadToApi(payload, categoryRef) {
-  const categoryIdByName =
-    categories.value.find((item) => item.name === String(categoryRef || payload.category || '').trim())?.id || null
+function mapPayloadToApi(payload) {
+  const categoryName = String(payload.category || '').trim()
+  const categoryId = categories.value.find((item) => item.name === categoryName)?.id
+  if (!categoryId) {
+    throw new Error('Выберите категорию из списка')
+  }
+
   return {
     title: String(payload.title || '').trim(),
     description: String(payload.description || '').trim(),
     discount_percent: Number(payload.percentNumber ?? 0),
     url: String(payload.linkUrl || '').trim(),
-    address: String(payload.address || 'Онлайн').trim(),
-    end_date: payload.endDate || new Date(Date.now() + 1000 * 60 * 60 * 24 * 30).toISOString(),
-    category_ids: Array.isArray(payload.categoryIds) && payload.categoryIds.length
-      ? payload.categoryIds
-      : [categoryIdByName || 1],
-    emodzi_id: null,
-    prioritet: 0,
+    address: String(payload.address || '').trim(),
+    end_date: payload.endDate,
+    category_ids: [categoryId],
+    prioritet: Number(payload.prioritet ?? payload.raw?.prioritet ?? 0) || 0,
   }
 }
 
@@ -123,7 +123,7 @@ export function useManagerDiscounts() {
   }
 
   async function createDiscount(payload) {
-    const body = mapPayloadToApi(payload, payload.category)
+    const body = mapPayloadToApi(payload)
     const partnerId = requirePartnerId()
     if (partnerId) await createManagerAd(partnerId, body)
     else await createPartnerAd(body)
@@ -135,7 +135,7 @@ export function useManagerDiscounts() {
     const idx = discounts.value.findIndex((item) => item.id === String(id))
     if (idx < 0) return null
     const base = discounts.value[idx]
-    const body = mapPayloadToApi({ ...base, ...payload }, payload.category)
+    const body = mapPayloadToApi({ ...base, ...payload })
     const partnerId = requirePartnerId()
     if (partnerId) await updateManagerAd(partnerId, String(id), body)
     else await updatePartnerAd(String(id), body)
