@@ -40,7 +40,7 @@ API в dev: `VITE_API_BASE_URL=http://localhost` (см. `frontend/.env.example`)
 
 ## Деплой на VDS
 
-Нужны Ubuntu, Docker и Docker Compose 2.24+ (для `ports: !override` в prod-файле). Сайт и API открываются с одного адреса: nginx отдаёт фронт и проксирует `/api/` на gateway. Postgres, Redis, RabbitMQ и Swagger снаружи не публикуются. Код на почту сейчас отключён, SMTP для запуска не нужен.
+Нужны Ubuntu, Docker и Docker Compose 2.24+ (для `ports: !override` в prod-файле). Сайт и API открываются с одного адреса: nginx отдаёт фронт и проксирует `/api/` на gateway. Postgres, Redis, RabbitMQ и Swagger снаружи не публикуются. Код на почту уходит при регистрации и входе, если в `backend/.env` задан SMTP. Учебные аккаунты `admin`, `partner` и `manager` входят без письма.
 
 ```bash
 sudo apt update
@@ -53,7 +53,7 @@ cd studentp2/backend
 cp .env.example .env
 ```
 
-В `backend/.env` замените `POSTGRES_PASSWORD` и `JWT_SECRET_KEY` (длинная случайная строка, не короче 32 символов). `SMTP_*` и `MAILTRAP_API_TOKEN` можно оставить пустыми.
+В `backend/.env` замените `POSTGRES_PASSWORD` и `JWT_SECRET_KEY` (длинная случайная строка, не короче 32 символов). Для писем с кодом заполните `SMTP_*`. `MAILTRAP_API_TOKEN` оставьте пустым, иначе письма уйдут в Mailtrap, а не через SMTP. Файл не коммитится: на сервере его правят один раз, пуш в `main` его не затирает.
 
 Откройте порт 80 в файрволе и у хостера. Затем:
 
@@ -70,7 +70,7 @@ docker compose -f docker-compose.yml -f docker-compose.vds.yml up --build -d
 sudo ufw allow 443/tcp
 ```
 
-Сборка `ServiceNotify` качает пакет Mailtrap из GitHub Packages. В `backend/.env` на сервере заполните `GITHUB_USERNAME` и `GITHUB_PAT` (scope `read:packages`), иначе `docker compose up --build` остановится на этом образе. SMTP при отключённом коде на почту можно не задавать.
+Сборка `ServiceNotify` качает пакет Mailtrap из GitHub Packages. В `backend/.env` на сервере заполните `GITHUB_USERNAME` и `GITHUB_PAT` (scope `read:packages`), иначе `docker compose up --build` остановится на этом образе. Туда же запишите SMTP: без него код остаётся только в логе `studentpass-notify`.
 
 ### CI/CD
 
@@ -110,19 +110,19 @@ ssh-keygen -t ed25519 -f studentpass-deploy -C "github-actions"
 
 ## SMTP для регистрации и авторизации
 
-Проверка кода с почты временно закомментирована: регистрация проходит без письма. Блок ниже нужен, когда проверку снова включат.
+Код на почту включён. При регистрации пользователь нажимает «Получить код на почту» и вводит 6 цифр. При входе обычный пользователь сначала указывает пароль, затем код из нового письма. Сессия появляется только после верного кода.
 
-**Чтобы пользователь получил код на почту, задайте `MAILTRAP_API_TOKEN` или SMTP.** Без этого письмо не уйдёт: код регистрации пишется только в лог контейнера `studentpass-notify`.
+**Чтобы письмо ушло, задайте SMTP.** Если задан `MAILTRAP_API_TOKEN`, он перехватывает отправку и SMTP не используется. Без обоих вариантов код пишется только в лог контейнера `studentpass-notify`.
 
-Регистрация работает так: пользователь указывает email → сервис кладёт письмо в очередь → `ServiceNotify` отправляет код. Если задан `MAILTRAP_API_TOKEN`, письмо уходит через Mailtrap Email API. Иначе используется SMTP ниже. Без обоих вариантов код пишется только в лог контейнера `studentpass-notify`.
+Сервис кладёт письмо в очередь, `ServiceNotify` отправляет его. Для почты на хостинге Рег.ру сервер `mail.hosting.reg.ru`, порт `587` (STARTTLS). Логин — полный адрес ящика.
 
 Скопируйте `backend/.env.example` в `backend/.env` и заполните:
 
 ```env
-SMTP_SERVER=smtp.yandex.ru
+SMTP_SERVER=mail.hosting.reg.ru
 SMTP_PORT=587
-SMTP_LOGIN=your-login@yandex.ru
-SMTP_PASSWORD=your-app-password
+SMTP_LOGIN=noreply@student-pass.ru
+SMTP_PASSWORD=your-mailbox-password
 MAILTRAP_API_TOKEN=
 GITHUB_USERNAME=
 GITHUB_PAT=
@@ -130,11 +130,11 @@ GITHUB_PAT=
 
 | Переменная | Назначение |
 |---|---|
-| `SMTP_SERVER` | Адрес SMTP-сервера (например `smtp.yandex.ru`, `smtp.gmail.com`) |
-| `SMTP_PORT` | Обычно `587` (STARTTLS) |
-| `SMTP_LOGIN` | Почта, с которой отправляются коды |
-| `SMTP_PASSWORD` | Пароль или пароль приложения |
-| `MAILTRAP_API_TOKEN` | API-токен Mailtrap. Если задан, SMTP не используется |
+| `SMTP_SERVER` | Адрес SMTP-сервера. Для Рег.ру: `mail.hosting.reg.ru` |
+| `SMTP_PORT` | `587` (STARTTLS). Порт 465 этот сервис не использует |
+| `SMTP_LOGIN` | Почта, с которой отправляются коды. Она же адрес отправителя |
+| `SMTP_PASSWORD` | Пароль этого ящика |
+| `MAILTRAP_API_TOKEN` | Если задан, SMTP не используется. Для Рег.ру оставьте пустым |
 | `GITHUB_USERNAME` | GitHub-логин, нужен только чтобы скачать пакет `Mailtrap` при сборке |
 | `GITHUB_PAT` | GitHub PAT со scope `read:packages`, нужен только при сборке |
 
@@ -145,13 +145,15 @@ cd backend
 docker compose up -d
 ```
 
-Когда проверку кода снова включат, на сайте нажмите «Регистрация» → «Получить код на почту». Письмо должно прийти на указанный адрес. Если SMTP пустой, смотрите логи:
+На сервере те же строки должны быть в `/opt/studentpass/backend/.env`. Пуш в `main` этот файл не перезаписывает. Если правили его после последнего деплоя, на VDS выполните `docker compose -f docker-compose.yml -f docker-compose.vds.yml up -d` из каталога `backend`.
+
+На сайте: «Регистрация» → «Получить код на почту». Для входа уже созданным аккаунтом код приходит после верного пароля. Если письма нет:
 
 ```bash
 docker logs studentpass-notify
 ```
 
-Вход в уже существующий аккаунт SMTP не требует. Демо без почты:
+Демо без почты:
 
 - админ: `admin` / `admin`
 - партнёр: `partner` / `partner`

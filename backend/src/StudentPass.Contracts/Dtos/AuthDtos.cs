@@ -47,6 +47,16 @@ public sealed class UserLogin
 
     [Required]
     public string Password { get; set; } = string.Empty;
+
+    public int? Code { get; set; }
+}
+
+public sealed class LoginResponse
+{
+    public string? AccessToken { get; set; }
+    public string TokenType { get; set; } = "bearer";
+    public bool RequiresCode { get; set; }
+    public string? Message { get; set; }
 }
 
 public sealed class UserResponse
