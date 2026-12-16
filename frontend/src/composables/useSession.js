@@ -11,6 +11,7 @@ import {
 
 const user = ref(null)
 let storageLoaded = false
+let storagePromise = null
 
 function toUiUser(apiUser) {
   return {
@@ -22,19 +23,24 @@ function toUiUser(apiUser) {
   }
 }
 
-async function readStorage() {
-  if (storageLoaded) return
-  storageLoaded = true
+function readStorage() {
+  if (storageLoaded) return Promise.resolve()
+  if (storagePromise) return storagePromise
 
-  applyDevAuthSession(user)
-  if (user.value) return
+  storagePromise = (async () => {
+    applyDevAuthSession(user)
+    if (!user.value) {
+      try {
+        const apiUser = await getCurrentUser()
+        user.value = toUiUser(apiUser)
+      } catch {
+        user.value = null
+      }
+    }
+    storageLoaded = true
+  })()
 
-  try {
-    const apiUser = await getCurrentUser()
-    user.value = toUiUser(apiUser)
-  } catch {
-    user.value = null
-  }
+  return storagePromise
 }
 
 const DEMO_LOGINS = {

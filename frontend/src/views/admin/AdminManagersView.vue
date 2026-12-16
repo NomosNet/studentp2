@@ -13,9 +13,16 @@ const { openAddManager, openCreateCompany, openEditManager, revision } = useAdmi
 const managers = ref([])
 const companies = ref([])
 const error = ref('')
+const loading = ref(true)
+const busy = ref(false)
 const assignChoice = ref({})
 
 const companiesUi = computed(() => companies.value)
+
+function availableCompanies(manager) {
+  const taken = new Set(manager.companies.map((company) => String(company.id)))
+  return companiesUi.value.filter((company) => !taken.has(String(company.id)))
+}
 
 function formatDate(value) {
   if (!value) return '—'
@@ -51,36 +58,47 @@ async function loadData() {
 }
 
 async function handleDeleteManager(userId) {
+  if (busy.value) return
   if (!window.confirm('Удалить менеджера?')) return
   error.value = ''
+  busy.value = true
   try {
     await deleteAdminUser(userId)
     await loadData()
   } catch (err) {
     error.value = err instanceof Error ? err.message : 'Не удалось удалить менеджера'
+  } finally {
+    busy.value = false
   }
 }
 
 async function handleAssign(manager) {
   const partnerId = assignChoice.value[manager.id]
-  if (!partnerId) return
+  if (!partnerId || busy.value) return
   error.value = ''
+  busy.value = true
   try {
     await assignManagerPartner(manager.id, partnerId)
     assignChoice.value[manager.id] = ''
     await loadData()
   } catch (err) {
     error.value = err instanceof Error ? err.message : 'Не удалось закрепить компанию'
+  } finally {
+    busy.value = false
   }
 }
 
 async function handleUnassign(managerId, partnerId) {
+  if (busy.value) return
   error.value = ''
+  busy.value = true
   try {
     await unassignManagerPartner(managerId, partnerId)
     await loadData()
   } catch (err) {
     error.value = err instanceof Error ? err.message : 'Не удалось снять компанию'
+  } finally {
+    busy.value = false
   }
 }
 
@@ -91,9 +109,13 @@ watch(revision, () => {
 })
 
 onMounted(() => {
-  loadData().catch((err) => {
-    error.value = err instanceof Error ? err.message : 'Не удалось загрузить менеджеров'
-  })
+  loadData()
+    .catch((err) => {
+      error.value = err instanceof Error ? err.message : 'Не удалось загрузить менеджеров'
+    })
+    .finally(() => {
+      loading.value = false
+    })
 })
 </script>
 
@@ -101,7 +123,14 @@ onMounted(() => {
   <div class="admin-page admin-container">
     <header class="admin-page-head admin-page-head--row">
       <div class="admin-page-title">
-        <span class="admin-page-icon admin-page-icon--blue" aria-hidden="true" />
+        <span class="admin-page-icon admin-page-icon--blue" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <circle cx="9" cy="8.5" r="2.7" stroke="currentColor" stroke-width="1.7" />
+            <path d="M4.6 18.2c.7-2.3 2.4-3.4 4.4-3.4s3.7 1.1 4.4 3.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+            <circle cx="16.2" cy="9.2" r="2.1" stroke="currentColor" stroke-width="1.7" />
+            <path d="M15.6 14.8c1.5.3 2.7 1.2 3.4 2.9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+          </svg>
+        </span>
         <div>
           <h1>Менеджеры</h1>
           <p>Сотрудники платформы и закреплённые компании</p>
@@ -113,19 +142,21 @@ onMounted(() => {
       </div>
     </header>
 
+    <p v-if="loading" class="admin-empty">Загрузка...</p>
     <p v-if="error" class="admin-empty">{{ error }}</p>
-    <p v-if="!managers.length" class="admin-empty">Менеджеров пока нет</p>
+    <p v-if="!loading && !error && !managers.length" class="admin-empty">Менеджеров пока нет</p>
 
-    <section class="admin-managers-list">
+    <section v-if="!loading && managers.length" class="admin-managers-list">
       <article v-for="m in managers" :key="m.id" class="admin-manager-card">
         <div class="admin-manager-card__top">
           <h2>{{ m.name }}</h2>
           <div class="admin-manager-tools">
-            <button type="button" class="admin-icon-btn" aria-label="Редактировать" @click="openEditManager(m)">✎</button>
+            <button type="button" class="admin-icon-btn" aria-label="Редактировать" :disabled="busy" @click="openEditManager(m)">✎</button>
             <button
               type="button"
               class="admin-icon-btn admin-icon-btn--danger"
               aria-label="Удалить"
+              :disabled="busy"
               @click="handleDeleteManager(m.id)"
             >
               🗑
@@ -140,22 +171,22 @@ onMounted(() => {
             <span class="admin-mini-clicks">{{ formatCount(c.clicks) }}</span>
             <strong>{{ c.name }}</strong>
             <span>Скидок: {{ c.discounts }}</span>
-            <button type="button" class="admin-mini-remove" @click="handleUnassign(m.id, c.id)">Снять</button>
+            <button type="button" class="admin-mini-remove" :disabled="busy" @click="handleUnassign(m.id, c.id)">Снять</button>
           </div>
         </div>
         <form class="admin-assign" @submit.prevent="handleAssign(m)">
-          <select v-model="assignChoice[m.id]" class="admin-assign-select">
+          <select v-model="assignChoice[m.id]" class="admin-assign-select" :disabled="busy">
             <option value="">Выберите компанию</option>
-            <option v-for="company in companiesUi" :key="company.id" :value="String(company.id)">
+            <option v-for="company in availableCompanies(m)" :key="company.id" :value="String(company.id)">
               {{ company.company }}
             </option>
           </select>
-          <button type="submit" class="admin-btn admin-btn--outline">Закрепить</button>
+          <button type="submit" class="admin-btn admin-btn--outline" :disabled="busy">Закрепить</button>
         </form>
       </article>
     </section>
 
-    <section class="admin-panel">
+    <section v-if="!loading && (companiesUi.length || !error)" class="admin-panel">
       <div class="admin-panel-head">
         <h2>Партнерские компании</h2>
         <button type="button" class="admin-link-all admin-link-all--btn" @click="openCreateCompany">

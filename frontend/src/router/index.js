@@ -11,6 +11,7 @@ import NotFoundView from '../views/NotFoundView.vue'
 import AdminDashboardView from '../views/admin/AdminDashboardView.vue'
 import AdminApplicationsView from '../views/admin/AdminApplicationsView.vue'
 import AdminManagersView from '../views/admin/AdminManagersView.vue'
+import AdminUsersView from '../views/admin/AdminUsersView.vue'
 import AdminStatisticsView from '../views/admin/AdminStatisticsView.vue'
 import ManagerLayout from '../layouts/ManagerLayout.vue'
 import ManagerDiscountsView from '../views/manager/ManagerDiscountsView.vue'
@@ -74,6 +75,11 @@ const routes = [
         path: 'applications',
         name: 'admin-applications',
         component: AdminApplicationsView,
+      },
+      {
+        path: 'users',
+        name: 'admin-users',
+        component: AdminUsersView,
       },
       {
         path: 'managers',

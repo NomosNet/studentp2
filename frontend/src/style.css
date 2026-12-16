@@ -2155,10 +2155,19 @@ button.sp-btn.sp-btn--ghost {
 }
 
 .admin-page-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 44px;
   height: 44px;
   border-radius: 12px;
   flex-shrink: 0;
+  color: #fff;
+}
+
+.admin-page-icon svg {
+  width: 22px;
+  height: 22px;
 }
 
 .admin-page-icon--orange,
@@ -2326,10 +2335,17 @@ button.sp-btn.sp-btn--ghost {
 }
 
 .admin-pending-card {
+  display: block;
   padding: 14px;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid var(--line);
+  color: inherit;
+  transition: border-color 0.16s ease;
+}
+
+a.admin-pending-card:hover {
+  border-color: rgba(141, 51, 255, 0.45);
 }
 
 .admin-pending-head {
@@ -2381,6 +2397,34 @@ button.sp-btn.sp-btn--ghost {
 .admin-badge--bad {
   background: rgba(239, 68, 68, 0.2);
   color: #f87171;
+}
+
+.admin-badge--muted {
+  background: rgba(255, 255, 255, 0.08);
+  color: #c5cbe6;
+}
+
+.admin-users-search {
+  width: min(360px, 100%);
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font: inherit;
+}
+
+.admin-users-search:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px rgba(141, 51, 255, 0.35);
+}
+
+.admin-pager {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
 }
 
 .admin-table-wrap {
@@ -2470,9 +2514,9 @@ button.sp-btn.sp-btn--ghost {
 .admin-chip {
   padding: 8px 14px;
   border-radius: 10px;
-  border: 1px solid #363649;
-  background: #1a1a26;
-  color: #d4d4d8;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-body);
   font-size: 14px;
   cursor: pointer;
   font-family: inherit;
@@ -2524,6 +2568,12 @@ button.sp-btn.sp-btn--ghost {
   border: 1px solid transparent;
 }
 
+.admin-btn:disabled,
+.admin-icon-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 .admin-btn--ok {
   border-color: #22c55e;
   color: #4ade80;
@@ -2573,7 +2623,8 @@ button.sp-btn.sp-btn--ghost {
 .admin-app-offer {
   padding: 14px;
   border-radius: 10px;
-  background: #1a1a26;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--line);
   margin-bottom: 12px;
 }
 
@@ -2635,9 +2686,9 @@ button.sp-btn.sp-btn--ghost {
   width: 36px;
   height: 36px;
   border-radius: 8px;
-  border: 1px solid #363649;
-  background: #1a1a26;
-  color: #d4d4d8;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-body);
   line-height: 1;
   text-decoration: none;
   cursor: pointer;
@@ -2671,8 +2722,8 @@ button.sp-btn.sp-btn--ghost {
   position: relative;
   padding: 12px 14px;
   border-radius: 12px;
-  background: #1a1a26;
-  border: 1px solid #2e2e42;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--line);
   min-width: 160px;
 }
 
@@ -2738,6 +2789,7 @@ button.sp-btn.sp-btn--ghost {
 }
 
 .admin-mini-remove {
+  display: block;
   margin-top: 8px;
   padding: 0;
   border: 0;
@@ -2746,6 +2798,11 @@ button.sp-btn.sp-btn--ghost {
   font: inherit;
   font-size: 12px;
   cursor: pointer;
+}
+
+.admin-mini-remove:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .admin-company-switch {
@@ -2837,9 +2894,9 @@ button.sp-btn.sp-btn--ghost {
   box-sizing: border-box;
   padding: 12px 14px;
   border-radius: 12px;
-  border: 1px solid #2f2f3a;
-  background: #1a1a20;
-  color: #f4f4f5;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
   font-size: 15px;
   font-family: inherit;
   outline: none;
@@ -2853,8 +2910,8 @@ button.sp-btn.sp-btn--ghost {
 }
 
 .admin-modal-input:focus {
-  border-color: #8b5cf6;
-  box-shadow: 0 0 0 1px rgba(139, 92, 246, 0.35);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px rgba(141, 51, 255, 0.35);
 }
 
 .admin-modal-input--focus-ring {
@@ -2879,8 +2936,8 @@ button.sp-btn.sp-btn--ghost {
 .admin-modal-select-wrap {
   position: relative;
   border-radius: 12px;
-  border: 1px solid #3f3f54;
-  background: #1a1a20;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
 }
 
 .admin-modal-select-wrap::after {
@@ -2917,8 +2974,8 @@ button.sp-btn.sp-btn--ghost {
 }
 
 .admin-modal-select-wrap:focus-within {
-  border-color: #8b5cf6;
-  box-shadow: 0 0 0 1px rgba(139, 92, 246, 0.25);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px rgba(141, 51, 255, 0.25);
 }
 
 .admin-profile-dot--blue {

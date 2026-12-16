@@ -4,6 +4,7 @@ import { RouterLink } from 'vue-router'
 import DiscountQr from '../components/DiscountQr.vue'
 import SitePublicHeader from '../components/SitePublicHeader.vue'
 import { getCatalogCategories, getCatalogItems } from '../services/catalogService'
+import { clickAd } from '../services/adsService'
 
 const categories = ref(['Все'])
 
@@ -49,6 +50,9 @@ function hasPartnerUrl(item) {
 
 function openQr(item) {
   qrOffer.value = item
+  const id = Number(item?.id)
+  if (!Number.isFinite(id)) return
+  clickAd(id).catch(() => {})
 }
 
 function closeQr() {

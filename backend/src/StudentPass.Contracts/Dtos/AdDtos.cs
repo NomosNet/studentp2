@@ -90,6 +90,11 @@ public sealed class AdListResponse
     public int Pages { get; set; }
 }
 
+public sealed class ClickCountResponse
+{
+    public int ClicksCount { get; set; }
+}
+
 public sealed class FavoriteResponse
 {
     public int AdId { get; set; }
