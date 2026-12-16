@@ -25,6 +25,12 @@ function mapAdToCatalogItem(item, idx) {
   }
 }
 
+export async function getCatalogTotal() {
+  const response = await getAds({ limit: 1 })
+  const total = Number(response?.total)
+  return Number.isFinite(total) ? total : 0
+}
+
 export async function getCatalogItems(params = {}) {
   const response = await getAds(params)
   const items = Array.isArray(response?.items) ? response.items : []

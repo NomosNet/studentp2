@@ -85,6 +85,19 @@ p {
   padding-bottom: 24px;
 }
 
+.not-found {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  padding-top: 56px;
+  padding-bottom: 72px;
+}
+
+.not-found h1 {
+  font-size: clamp(32px, 4vw, 48px);
+}
+
 .sp-shell {
   border: 1px solid var(--line);
   border-top: 0;
@@ -628,7 +641,7 @@ p {
   }
 
   .site-header.is-open .site-header__panel {
-    max-height: 420px;
+    max-height: 560px;
     border-top: 1px solid rgba(255, 255, 255, 0.06);
   }
 
@@ -747,19 +760,21 @@ p {
   background: #131735;
   color: #c0c7e6;
   border-radius: 999px;
-  padding: 7px 12px;
-  font-size: 22px;
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .cat-main h1 {
-  font-size: clamp(34px, 4.2vw, 74px);
-  margin-top: 16px;
+  font-size: clamp(32px, 4vw, 48px);
+  margin-top: 14px;
 }
 
 .cat-subtitle {
   margin-top: 10px;
   color: #8992ba;
-  font-size: 32px;
+  font-size: 16px;
+  line-height: 1.5;
 }
 
 .cat-filters {
@@ -776,9 +791,9 @@ p {
   background: #10142f;
   color: #e6ecff;
   border-radius: 14px;
-  height: 52px;
+  height: 48px;
   padding: 0 16px;
-  font-size: 22px;
+  font-size: 15px;
 }
 
 .cat-select {
@@ -808,7 +823,7 @@ p {
   color: #c9d0ea;
   border-radius: 14px;
   padding: 8px 14px;
-  font-size: 21px;
+  font-size: 14px;
   cursor: pointer;
 }
 
@@ -821,7 +836,14 @@ p {
 .cat-found {
   margin-top: 16px;
   color: #8f98bf;
-  font-size: 24px;
+  font-size: 15px;
+}
+
+.cat-status {
+  margin-top: 18px;
+  color: #9ca4c8;
+  font-size: 16px;
+  line-height: 1.5;
 }
 
 .cat-found span {
@@ -1613,23 +1635,6 @@ p {
   font-size: 14px;
 }
 
-.how-fab {
-  position: fixed;
-  right: 22px;
-  bottom: 22px;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  border: none;
-  background: #fff;
-  color: #0f172a;
-  font-size: 20px;
-  font-weight: 800;
-  cursor: pointer;
-  box-shadow: 0 6px 28px rgba(0, 0, 0, 0.45);
-  z-index: 40;
-}
-
 @media (max-width: 900px) {
   .how-timeline__line {
     left: 27px;
@@ -1737,13 +1742,6 @@ p {
   box-shadow:
     0 24px 80px rgba(0, 0, 0, 0.55),
     inset 0 1px 0 rgba(255, 255, 255, 0.04);
-}
-
-.auth-modal--login {
-  border: 2px solid #3b82f6;
-  box-shadow:
-    0 0 0 1px rgba(59, 130, 246, 0.25),
-    0 24px 80px rgba(0, 0, 0, 0.55);
 }
 
 .auth-close {
@@ -2803,6 +2801,25 @@ a.admin-pending-card:hover {
 .admin-mini-remove:disabled {
   opacity: 0.5;
   cursor: default;
+}
+
+.site-header .admin-company-switch {
+  margin-right: 4px;
+}
+
+.site-header .admin-company-switch select {
+  max-width: 180px;
+}
+
+.site-header__auth-mobile .admin-company-switch {
+  width: 100%;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.site-header__auth-mobile .admin-company-switch select {
+  width: 100%;
+  max-width: none;
 }
 
 .admin-company-switch {
