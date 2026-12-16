@@ -1,5 +1,7 @@
 <script setup>
 import { RouterLink } from 'vue-router'
+
+const categories = ['Развлечения', 'Книги', 'Образование', 'Связь', 'Финансы', 'Транспорт']
 </script>
 
 <template>
@@ -8,7 +10,7 @@ import { RouterLink } from 'vue-router'
       <div>
         <div class="sp-logo">StudentPass</div>
         <p class="sp-muted">
-          Единая платформа студенческих скидок на профессиональный софт и AI-сервисы.
+          Каталог студенческих скидок на подписки, связь, книги и проезд.
         </p>
       </div>
       <div>
@@ -19,10 +21,15 @@ import { RouterLink } from 'vue-router'
       </div>
       <div>
         <h4>Категории</h4>
-        <a href="#">AI-инструменты</a>
-        <a href="#">Дизайн</a>
-        <a href="#">Разработка</a>
-        <a href="#">Продуктивность</a>
+        <RouterLink
+          v-for="category in categories"
+          :key="category"
+          :to="{ name: 'catalog', query: { category } }"
+          custom
+          v-slot="{ href, navigate }"
+        >
+          <a :href="href" @click="navigate">{{ category }}</a>
+        </RouterLink>
       </div>
       <div>
         <h4>Документы</h4>

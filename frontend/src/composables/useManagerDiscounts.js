@@ -16,6 +16,8 @@ import { useSession } from './useSession'
 const discounts = ref([])
 const categories = ref([])
 const loadedKey = ref('')
+const loading = ref(true)
+const loadError = ref('')
 let selectionWatchReady = false
 
 function normalizeDiscount(payload) {
@@ -99,10 +101,26 @@ export function useManagerDiscounts() {
   }
 
   async function load() {
-    await loadCompanies()
+    loadError.value = ''
     const key = scopeKey()
-    if (loadedKey.value === key) return
-    await refreshAds()
+    if (loadedKey.value === key) {
+      loading.value = false
+      return
+    }
+    loading.value = true
+    try {
+      await loadCompanies()
+      const nextKey = scopeKey()
+      if (loadedKey.value !== nextKey) {
+        discounts.value = []
+        await refreshAds()
+      }
+    } catch (error) {
+      loadError.value = error instanceof Error ? error.message : 'Не удалось загрузить скидки'
+      discounts.value = []
+    } finally {
+      loading.value = false
+    }
   }
 
   if (!selectionWatchReady) {
@@ -156,6 +174,8 @@ export function useManagerDiscounts() {
     totalClicks,
     selectedPartnerId,
     isManager,
+    loading,
+    loadError,
     load,
     getById,
     createDiscount,

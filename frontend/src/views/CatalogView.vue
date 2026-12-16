@@ -1,10 +1,13 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import DiscountQr from '../components/DiscountQr.vue'
 import SitePublicHeader from '../components/SitePublicHeader.vue'
 import { getCatalogCategories, getCatalogItems } from '../services/catalogService'
 import { clickAd } from '../services/adsService'
+
+const route = useRoute()
+const router = useRouter()
 
 const categories = ref(['Все'])
 
@@ -13,6 +16,8 @@ const sortBy = ref('По умолчанию')
 const onlyFree = ref(false)
 const activeCategory = ref('Все')
 const items = ref([])
+const loaded = ref(false)
+const loadError = ref('')
 
 const visibleItems = computed(() => {
   const q = search.value.trim().toLowerCase()
@@ -40,7 +45,25 @@ const visibleItems = computed(() => {
   return data
 })
 
-const freeCount = computed(() => items.value.filter((item) => item.isFree).length)
+const freeCount = computed(() => visibleItems.value.filter((item) => item.isFree).length)
+
+function discountWord(count) {
+  const n = Math.abs(Number(count)) || 0
+  const mod10 = n % 10
+  const mod100 = n % 100
+  if (mod10 === 1 && mod100 !== 11) return 'скидка'
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'скидки'
+  return 'скидок'
+}
+
+function freeWord(count) {
+  const n = Math.abs(Number(count)) || 0
+  const mod10 = n % 10
+  const mod100 = n % 100
+  if (mod10 === 1 && mod100 !== 11) return 'бесплатная'
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'бесплатные'
+  return 'бесплатных'
+}
 
 const qrOffer = ref(null)
 
@@ -63,14 +86,43 @@ function onKeydown(event) {
   if (event.key === 'Escape') closeQr()
 }
 
+function syncCategory() {
+  const requested = String(route.query.category || '').trim()
+  if (!requested) {
+    activeCategory.value = 'Все'
+    return
+  }
+  if (categories.value.includes(requested)) activeCategory.value = requested
+}
+
+function selectCategory(category) {
+  const query = { ...route.query }
+  if (!category || category === 'Все') delete query.category
+  else query.category = category
+  router.replace({ query })
+}
+
+watch(() => [route.query.category, categories.value.join('|')], syncCategory)
+
 watch(qrOffer, (offer) => {
   document.body.style.overflow = offer ? 'hidden' : ''
 })
 
 onMounted(async () => {
-  const [catalogItems, apiCategories] = await Promise.all([getCatalogItems(), getCatalogCategories()])
-  items.value = catalogItems
-  categories.value = ['Все', ...apiCategories]
+  try {
+    const [catalogItems, apiCategories] = await Promise.all([
+      getCatalogItems({ limit: 100 }),
+      getCatalogCategories(),
+    ])
+    items.value = catalogItems
+    const used = new Set(catalogItems.map((item) => item.category))
+    categories.value = ['Все', ...apiCategories.filter((name) => used.has(name))]
+    syncCategory()
+  } catch {
+    loadError.value = 'Скидки пока не загрузились.'
+  } finally {
+    loaded.value = true
+  }
 })
 
 onMounted(() => window.addEventListener('keydown', onKeydown))
@@ -85,19 +137,24 @@ onUnmounted(() => {
     <SitePublicHeader />
 
     <main class="cat-container cat-main">
-      <span class="cat-counter">{{ items.length }} скидок в каталоге</span>
+      <span v-if="loaded && !loadError" class="cat-counter">{{ items.length }} {{ discountWord(items.length) }} в каталоге</span>
       <h1>Каталог скидок</h1>
       <p class="cat-subtitle">Студенческие скидки на российские сервисы, учёбу, связь и отдых</p>
 
+      <p v-if="!loaded" class="cat-status">Загрузка скидок...</p>
+      <p v-else-if="loadError" class="cat-status">{{ loadError }}</p>
+
+      <template v-else>
       <section class="cat-filters">
         <input
           v-model="search"
           class="cat-input"
-          type="text"
+          type="search"
           placeholder="Поиск по названию, категории..."
+          aria-label="Поиск по названию и категории"
         />
 
-        <select v-model="sortBy" class="cat-select">
+        <select v-model="sortBy" class="cat-select" aria-label="Сортировка">
           <option>По умолчанию</option>
           <option>Сначала бесплатные</option>
           <option>По алфавиту</option>
@@ -114,15 +171,16 @@ onUnmounted(() => {
           :key="category"
           class="cat-chip"
           :class="{ 'is-active': activeCategory === category }"
-          @click="activeCategory = category"
+          @click="selectCategory(category)"
         >
           {{ category }}
         </button>
       </div>
 
-      <p class="cat-found">Найдено: {{ visibleItems.length }} скидок · <span>{{ freeCount }} бесплатных</span></p>
+      <p class="cat-found">Найдено: {{ visibleItems.length }} {{ discountWord(visibleItems.length) }} · <span>{{ freeCount }} {{ freeWord(freeCount) }}</span></p>
+      <p v-if="!visibleItems.length" class="cat-status">Ничего не нашлось. Измените поиск или категорию.</p>
 
-      <section class="cat-grid">
+      <section v-else class="cat-grid">
         <article
           v-for="item in visibleItems"
           :key="item.id"
@@ -169,6 +227,7 @@ onUnmounted(() => {
           </div>
         </article>
       </section>
+      </template>
     </main>
 
     <Teleport to="body">

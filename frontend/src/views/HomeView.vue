@@ -1,15 +1,20 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import SitePublicHeader from '../components/SitePublicHeader.vue'
 import { useAuthModal } from '../composables/useAuthModal'
-import { getCatalogItems } from '../services/catalogService'
+import { useSession } from '../composables/useSession'
+import { getCatalogItems, getCatalogTotal } from '../services/catalogService'
 import homeHeroImg from '../assets/home-hero.jpg'
 import homeWhyImg from '../assets/home-why.jpg'
 
 const { openRegister } = useAuthModal()
+const { isLoggedIn } = useSession()
 const popular = ref([])
+const offerTotal = ref(null)
 const popularLoaded = ref(false)
 const popularError = ref('')
+
+const offerTotalLabel = computed(() => (offerTotal.value === null ? '—' : String(offerTotal.value)))
 
 const problemCards = [
   {
@@ -18,7 +23,7 @@ const problemCards = [
   },
   {
     title: 'Скидки сложно получить',
-    text: 'Многие сервисы требуют зарубежные email или верификацию, которую не пройти из России.',
+    text: 'Условия разбросаны по сайтам сервисов, и льготу легко пропустить.',
   },
   {
     title: 'Информация разрознена',
@@ -27,15 +32,20 @@ const problemCards = [
 ]
 
 const benefits = [
-  { title: 'Единый каталог', text: 'Все студенческие скидки в одном месте. Фильтрация по категориям и типу ПО.' },
-  { title: 'Только легальные скидки', text: 'Мы работаем только с официальными партнерскими программами.' },
-  { title: 'Быстрая верификация', text: 'Помогаем пройти верификацию для зарубежных сервисов с учетом российских реалий.' },
-  { title: 'Безопасно и надежно', text: 'Только проверенные источники и официальные каналы получения лицензий.' },
+  { title: 'Единый каталог', text: 'Все студенческие скидки в одном месте. Фильтрация по категориям: подписки, связь, книги, проезд.' },
+  { title: 'Только легальные скидки', text: 'Мы показываем только официальные предложения партнёров.' },
+  { title: 'Прямая ссылка', text: 'У каждой скидки есть переход на страницу сервиса, где действует льготная цена.' },
+  { title: 'Безопасно и надежно', text: 'Только проверенные источники и официальные страницы партнёров.' },
 ]
 
 onMounted(async () => {
   try {
-    popular.value = await getCatalogItems({ limit: 6 })
+    const [list, total] = await Promise.all([
+      getCatalogItems({ limit: 6 }),
+      getCatalogTotal(),
+    ])
+    popular.value = list
+    offerTotal.value = total
   } catch {
     popularError.value = 'Скидки пока не загрузились.'
   } finally {
@@ -57,7 +67,8 @@ onMounted(async () => {
             100% на Яндекс, VK, МТС, Литрес и десятки других российских сервисов.
           </h1>
           <div class="sp-actions">
-            <button type="button" class="sp-btn" @click="openRegister">Регистрация</button>
+            <RouterLink v-if="isLoggedIn" class="sp-btn" :to="{ name: 'catalog' }">Открыть каталог</RouterLink>
+            <button v-else type="button" class="sp-btn" @click="openRegister">Регистрация</button>
             <RouterLink class="sp-btn sp-btn--ghost" :to="{ name: 'how' }">Как это работает</RouterLink>
           </div>
           <p class="sp-students">450 000+ студентов могут воспользоваться</p>
@@ -69,7 +80,7 @@ onMounted(async () => {
 
       <section class="sp-stats sp-container">
         <article><strong>450K+</strong><span>Студентов в сегменте</span></article>
-        <article><strong>16+</strong><span>Партнерских сервисов</span></article>
+        <article><strong>{{ offerTotalLabel }}</strong><span>Скидок в каталоге</span></article>
         <article><strong>до 100%</strong><span>Размер скидки</span></article>
         <article><strong>₽0</strong><span>Стоимость доступа</span></article>
       </section>
@@ -138,7 +149,7 @@ onMounted(async () => {
     <section class="sp-section sp-container">
       <div class="sp-cta">
         <h2>Начни экономить прямо сейчас</h2>
-        <p>Воспользуйся скидками на профессиональный ПО и AI-инструменты, пока ты студент.</p>
+        <p>Воспользуйся скидками на подписки, связь, книги и проезд, пока ты студент.</p>
         <RouterLink class="sp-btn" :to="{ name: 'catalog' }">Открыть каталог скидок</RouterLink>
       </div>
     </section>
